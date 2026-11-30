@@ -52,3 +52,11 @@
   .registration-chart-summary p{min-width:0;flex:1}
   .registration-chart-data dl{grid-template-columns:1fr}
 }
+
+.attendee-table .attendee-empty-cell{padding:1.5rem 0}
+.attendee-empty-cell strong{display:block;color:var(--dash-ink);font-size:1.25rem}
+.attendee-empty-cell p{margin:.75rem 0 0;color:var(--dash-muted)}
+@media(max-width:650px){
+  .attendee-table .attendee-empty-cell{display:block}
+  .attendee-empty-cell::before{display:none}
+}

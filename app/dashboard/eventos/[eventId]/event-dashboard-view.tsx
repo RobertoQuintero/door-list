@@ -81,6 +81,7 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
 
   const { event, ticketTypes, registrations } = dashboard;
   const activeRegistrations = registrations.filter(isActiveRegistration);
+  const hasAttendees = activeRegistrations.length > 0;
   const activeTicketTypes = ticketTypes.map((ticketType) => ({
     ...ticketType,
     registeredCount: activeRegistrations.filter((registration) => registration.ticketTypeId === ticketType.id).length,
@@ -113,16 +114,16 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
     </section>
 
     <section className="attendee-section" aria-labelledby="attendee-title">
-      <div className="manifest-heading"><div><p className="dashboard-kicker">Lista nominal</p><h2 id="attendee-title">Asistentes registrados</h2></div><div><span>{activeRegistrations.length} {activeRegistrations.length === 1 ? "persona" : "personas"}</span><AttendeeCsvDownload eventTitle={event.title} registrations={activeRegistrations} /></div></div>
-      {activeRegistrations.length ? <div className="attendee-table-wrap"><table className="attendee-table">
+      <div className="manifest-heading"><div><p className="dashboard-kicker">Lista nominal</p><h2 id="attendee-title">Asistentes registrados</h2></div><div><span>{activeRegistrations.length} {activeRegistrations.length === 1 ? "persona" : "personas"}</span>{hasAttendees && <AttendeeCsvDownload eventTitle={event.title} registrations={activeRegistrations} />}</div></div>
+      <div className="attendee-table-wrap"><table className="attendee-table">
         <thead><tr><th>Asistente</th><th>Tipo de entrada</th><th>Registro</th><th>Estado</th></tr></thead>
-        <tbody>{activeRegistrations.map((registration) => <tr key={registration.id}>
+        <tbody>{hasAttendees ? activeRegistrations.map((registration) => <tr key={registration.id}>
           <td data-label="Asistente"><strong>{registration.attendeeName}</strong><a href={`mailto:${registration.attendeeEmail}`}>{registration.attendeeEmail}</a></td>
           <td data-label="Tipo de entrada">{registration.ticketTypeName}</td>
           <td data-label="Registro">{formatRegistrationDateTime(registration.createdAt)}</td>
           <td data-label="Estado"><span className={`ticket-state ${registration.ticketStatus ?? "pending"}`}>{registration.ticketStatus ? ticketStatusLabels[registration.ticketStatus] : "Pendiente"}</span></td>
-        </tr>)}</tbody>
-      </table></div> : <div className="dashboard-empty compact"><strong>Aún no hay asistentes.</strong><p>Los nuevos registros aparecerán aquí.</p></div>}
+        </tr>) : <tr><td className="attendee-empty-cell" colSpan={4}><strong>Aún no hay asistentes.</strong><p>Los registros confirmados aparecerán aquí cuando alguien se registre.</p></td></tr>}</tbody>
+      </table></div>
     </section>
   </main>;
 }
