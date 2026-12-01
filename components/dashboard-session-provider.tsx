@@ -21,6 +21,7 @@ export function useOrganizerSession() {
 
 export function DashboardSessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isScan = pathname === "/scan";
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<"loading" | "ready">(supabase ? "loading" : "ready");
   const [email, setEmail] = useState("");
@@ -75,9 +76,9 @@ export function DashboardSessionProvider({ children }: { children: ReactNode }) 
 
   if (!user) {
     return <main className="dashboard-login"><section className="dashboard-login-card">
-      <p className="dashboard-kicker">Acceso de organizadores</p>
+      <p className="dashboard-kicker">{isScan ? "Acceso de puerta" : "Acceso de organizadores"}</p>
       <h1>La puerta empieza aquí.</h1>
-      <p>Consulta el aforo y a cada persona registrada en tus eventos.</p>
+      <p>{isScan ? "Inicia sesión para comprobar y registrar las entradas del evento." : "Consulta el aforo y a cada persona registrada en tus eventos."}</p>
       <form onSubmit={login}>
         <label>Correo<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></label>
         <label>Contraseña<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>
@@ -90,7 +91,7 @@ export function DashboardSessionProvider({ children }: { children: ReactNode }) 
   }
 
   return <SessionContext.Provider value={user}>
-    <div className="organizer-dashboard">
+    <div className={`organizer-dashboard${isScan ? " scan-shell" : ""}`}>
       <header className="dashboard-topbar">
         <Link className="dashboard-brand" href="/dashboard"><span>DL</span><strong>Control de puerta</strong></Link>
         <nav aria-label="Panel del organizador">

@@ -60,6 +60,18 @@ export type ApiErrorResponse = {
   error: string;
 };
 
+export type ScanResult = {
+  status: "valid" | "used" | "not_found";
+  attendeeName: string | null;
+  ticketTypeName: string | null;
+  ticketCode: string | null;
+};
+
+export type ScanRequest = {
+  eventId: string;
+  code: string;
+};
+
 export type PublicEventRow = {
   event_id: string;
   title: string;

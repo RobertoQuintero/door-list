@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase/client";
 import { mapEventDashboard, type OrganizerEventDashboardRow } from "@/lib/supabase/mappers";
 import type { EventDashboard, RegistrationTrendPoint, RegistrationTrendResponse } from "@/lib/types";
 import { AttendeeCsvDownload } from "./attendee-csv-download";
+import { DoorStaffForm } from "./door-staff-form";
 import { RegistrationTrendChart } from "./registration-trend-chart";
 
 const ticketStatusLabels = { valid: "Vigente", used: "Usada", revoked: "Revocada" } as const;
@@ -49,7 +50,6 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
   useEffect(() => {
     async function loadDashboard() {
       if (!supabase) return;
-      setState("loading");
       try {
         const { data, error } = await supabase.rpc("get_organizer_event_dashboard", { p_event_id: eventId });
         if (error) {
@@ -73,6 +73,17 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
     }
     void loadDashboard();
     void loadInitialRegistrationTrend();
+    const refreshVisibleDashboard = () => {
+      if (document.visibilityState === "visible") void loadDashboard();
+    };
+    const refreshTimer = window.setInterval(refreshVisibleDashboard, 10000);
+    document.addEventListener("visibilitychange", refreshVisibleDashboard);
+    window.addEventListener("door-list:checkin", refreshVisibleDashboard);
+    return () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshVisibleDashboard);
+      window.removeEventListener("door-list:checkin", refreshVisibleDashboard);
+    };
   }, [eventId, user.id]);
 
   if (state === "loading") return <main className="dashboard-main"><p className="dashboard-message">Preparando el manifiesto…</p></main>;
@@ -89,10 +100,13 @@ export function EventDashboardView({ eventId }: { eventId: string }) {
 
   return <main className="dashboard-main event-dashboard-detail">
     <Link className="dashboard-back" href="/dashboard">← Todos los eventos</Link>
+    <Link className="dashboard-scan-link" href="/scan">Abrir lector de entradas →</Link>
     <header className="event-dashboard-header">
       <div><p className="dashboard-kicker">Manifiesto de acceso</p><h1>{event.title}</h1><p>{formatEventDateTime(event.startsAt)} · {event.place}</p></div>
       <div className="event-total"><span>Registros</span><strong>{activeRegistrations.length}</strong><small>de {event.maxCapacity} lugares</small></div>
     </header>
+
+    <DoorStaffForm eventId={eventId} />
 
     <section className="registration-trend-section" aria-labelledby="registration-trend-title" aria-busy={trendState === "loading"}>
       <div className="manifest-heading"><div><p className="dashboard-kicker">Ritmo de registro</p><h2 id="registration-trend-title">Registros por día</h2></div>{trendState === "ready" && <span>{registrationTrend.length} {registrationTrend.length === 1 ? "día" : "días"}</span>}</div>
