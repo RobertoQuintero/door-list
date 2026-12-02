@@ -64,7 +64,7 @@ function emailHtml(ticket: TicketEmailData, date: string) {
 </html>`;
 }
 
-export async function sendTicketEmail(ticket: TicketEmailData) {
+export async function sendTicketEmail(ticket: TicketEmailData, idempotencyKey = `ticket-confirmation/${ticket.registrationId}`) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) throw new Error("Resend is not configured");
@@ -101,7 +101,7 @@ export async function sendTicketEmail(ticket: TicketEmailData) {
       contentId: "ticket-qr",
     }],
   }, {
-    idempotencyKey: `ticket-confirmation/${ticket.registrationId}`,
+    idempotencyKey,
   });
 
   if (error) throw new Error(error.message);

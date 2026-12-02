@@ -20,6 +20,7 @@ export function DoorScanner() {
   const [viewState, setViewState] = useState<ViewState>("idle");
   const [result, setResult] = useState<ScanResult | null>(null);
   const [manualCode, setManualCode] = useState("");
+  const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [cameraAttempt, setCameraAttempt] = useState(0);
@@ -118,6 +119,7 @@ export function DoorScanner() {
     readingRef.current = false;
     setResult(null);
     setManualCode("");
+    setEmail("");
     setNotice("");
     setViewState("idle");
     setCameraState("off");
@@ -131,6 +133,37 @@ export function DoorScanner() {
     void verify(manualCode);
   }
 
+  async function submitEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !eventId || busy || !email.trim()) return;
+    readingRef.current = true;
+    stopCamera();
+    setBusy(true);
+    setResult(null);
+    setNotice("");
+    setViewState("checking");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("session");
+      const response = await fetch("/api/scan/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ eventId, email: email.trim() }),
+      });
+      if (response.status === 404) { setViewState("not_found"); return; }
+      if (!response.ok) throw new Error("request");
+      const payload = await response.json() as ScanResult;
+      setResult(payload);
+      setViewState(payload.status);
+    } catch {
+      setNotice("No pudimos buscar al asistente. Revisa la conexión e inténtalo de nuevo.");
+      setViewState("error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const selectedEvent = events.find((event) => event.id === eventId);
   const hasResult = viewState === "valid" || viewState === "used" || viewState === "not_found" || viewState === "admitted";
 
@@ -139,7 +172,7 @@ export function DoorScanner() {
     <section className="scan-workspace" aria-label="Lector de entradas">
       <div className="scan-event-picker">
         <label htmlFor="scan-event">Evento en puerta</label>
-        {eventsState === "loading" ? <p role="status">Cargando eventos…</p> : eventsState === "error" ? <div role="alert"><p>No pudimos cargar los eventos.</p><button type="button" onClick={() => void loadEvents()}>Reintentar</button></div> : events.length === 0 ? <p>Aún no hay eventos publicados. Crea uno desde el panel para empezar.</p> : <select id="scan-event" value={eventId} onChange={(event) => { stopCamera(); readingRef.current = false; setEventId(event.target.value); setViewState("idle"); setResult(null); }}>{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select>}
+        {eventsState === "loading" ? <p role="status">Cargando eventos…</p> : eventsState === "error" ? <div role="alert"><p>No pudimos cargar los eventos.</p><button type="button" onClick={() => void loadEvents()}>Reintentar</button></div> : events.length === 0 ? <p>Aún no hay eventos publicados. Crea uno desde el panel para empezar.</p> : <select id="scan-event" value={eventId} disabled={busy} onChange={(event) => { stopCamera(); readingRef.current = false; setEventId(event.target.value); setViewState("idle"); setResult(null); }}>{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select>}
       </div>
 
       <div className="scan-viewport" aria-label="Vista de cámara">
@@ -155,7 +188,7 @@ export function DoorScanner() {
         {viewState === "checking" && <><strong>Comprobando…</strong><span>Espera un momento.</span></>}
         {viewState === "valid" && <><strong>Válida</strong><span>{result?.attendeeName} · {result?.ticketTypeName}</span></>}
         {viewState === "used" && <><strong>Usada</strong><span>{result?.attendeeName ? `${result.attendeeName} · ` : ""}Esta entrada ya registró acceso.</span></>}
-        {viewState === "not_found" && <><strong>No encontrada</strong><span>Comprueba el evento o pide el código completo.</span></>}
+        {viewState === "not_found" && <><strong>No encontrada</strong><span>Comprueba el evento y el correo o el código completo.</span></>}
         {viewState === "admitted" && <><strong>Acceso registrado</strong><span>{result?.attendeeName} · El check-in ya aparece en el panel.</span></>}
         {viewState === "error" && <><strong>No se pudo comprobar</strong><span>{notice}</span></>}
       </div>
@@ -170,6 +203,11 @@ export function DoorScanner() {
         <label htmlFor="scan-code">Código manual</label>
         <div><input id="scan-code" value={manualCode} onChange={(event) => setManualCode(event.target.value)} placeholder="Pega el código completo" autoCapitalize="none" autoComplete="off" spellCheck={false} disabled={!eventId || busy} /><button type="submit" disabled={!eventId || busy || !manualCode.trim()}>Comprobar</button></div>
         <p>Si no se puede leer el QR, pide el código completo de la entrada.</p>
+      </form>
+      <form className="scan-manual" onSubmit={submitEmail}>
+        <label htmlFor="scan-email">Buscar por correo</label>
+        <div><input id="scan-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="correo@ejemplo.com" autoCapitalize="none" autoComplete="email" maxLength={320} required disabled={!eventId || busy} /><button type="submit" disabled={!eventId || busy || !email.trim()}>Buscar</button></div>
+        <p>Usa el correo del registro si no se puede leer el QR.</p>
       </form>
       {selectedEvent && <Link className="scan-dashboard-link" href={`/dashboard/eventos/${selectedEvent.id}`}>Ver lista del evento →</Link>}
     </section>

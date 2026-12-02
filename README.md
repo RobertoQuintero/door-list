@@ -122,6 +122,14 @@ node --test tests/attendees-csv.test.mjs
 
 El proyecto no define un script `npm test`; las pruebas actuales usan el runner nativo de Node. Cubren BOM UTF-8, encabezados, campos con comas/comillas/saltos de línea, archivo vacío, exclusión de entradas revocadas y nombre del archivo descargado.
 
+## Prueba end-to-end
+
+La prueba `npm run test:e2e` crea un evento en una base Supabase local, registra al asistente de prueba de Resend, comprueba el correo y su QR adjunto, y escanea ese QR con una cámara simulada. Confirma también que una segunda lectura indica que la entrada ya fue utilizada. Resend simula la entrega a `delivered@resend.dev`; no comprueba un buzón real. La prueba crea datos en la base local y no los elimina automáticamente.
+
+Inicia Supabase local y aplica las migraciones. Crea una cuenta de organizador en esa instancia. En la terminal define `E2E_SUPABASE_URL` (solo `localhost` o `127.0.0.1`), `E2E_SUPABASE_ANON_KEY`, `E2E_ORGANIZER_EMAIL`, `E2E_ORGANIZER_PASSWORD`, `E2E_RESEND_API_KEY` y `E2E_RESEND_FROM_EMAIL`. La clave de Resend debe permitir enviar y consultar correos, y el remitente debe estar autorizado. La prueba inicia su propio servidor en el puerto 3100 y usa exclusivamente esas variables para las credenciales de la aplicación.
+
+Instala el navegador una vez con `npx playwright install chromium` y ejecuta `npm run test:e2e`. Detén cualquier servidor `next dev` de este proyecto antes de iniciarla, porque Next.js comparte el directorio de desarrollo. La prueba necesita acceso a la API de Resend y puede tardar mientras se actualiza el estado de entrega simulado.
+
 ## Convenciones relevantes
 
 - La interfaz se escribe en español; código, tipos y contratos técnicos, en inglés.

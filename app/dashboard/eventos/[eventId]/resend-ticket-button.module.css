@@ -1,0 +1,8 @@
+.action { display: grid; gap: .5rem; justify-items: start; }
+.action button { min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--ui-ink); background: transparent; color: var(--ui-ink); font-weight: 700; cursor: pointer; }
+.action button:hover:not(:disabled) { background: var(--ui-ink); color: var(--ui-surface); }
+.action button:focus-visible { outline: 3px solid var(--ui-primary); outline-offset: 3px; }
+.action button:disabled { opacity: .55; cursor: not-allowed; }
+.action span { font-size: .875rem; }
+.action [role="alert"] { color: var(--ui-danger); }
+.action [role="status"] { color: var(--ui-success); }
